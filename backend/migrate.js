@@ -36,18 +36,6 @@ async function migrate(){
       price NUMERIC(14,2) NOT NULL, emoji VARCHAR(16), category VARCHAR(80), city VARCHAR(100), state VARCHAR(100),
       availability VARCHAR(80), is_trending BOOLEAN DEFAULT FALSE, created_at TIMESTAMPTZ DEFAULT NOW()
     );
-    INSERT INTO products(store_name,name,price,emoji,category,city,state,availability,is_trending)
-    SELECT * FROM (VALUES
-      ('Ari Atelier','Satin Occasion Dress',42500,'👗','Fashion','Lekki','Lagos','PREORDER · 4–6 DAYS',TRUE),
-      ('Kicks District','Cloud Runner',48500,'👟','Fashion','Ikeja','Lagos','READY TO ORDER',TRUE),
-      ('Sugar Room','Celebration Cake Box',32000,'🎂','Food & treats','Ajah','Lagos','PREORDER · 3 DAYS',FALSE),
-      ('Naya Beauty','Silk Straight Unit',95000,'💇','Beauty','Sangotedo','Lagos','LIMITED STOCK',TRUE),
-      ('Maison Mini','Structured Mini Bag',26500,'👜','Fashion','Surulere','Lagos','NEW DROP',FALSE),
-      ('Tech Corner','Wireless Buds Pro',38900,'🎧','Phones & tech','Yaba','Lagos','IN STOCK',TRUE),
-      ('Abuja Home','Cloud Throw Set',28500,'🛋️','Home','Wuse','FCT','IN STOCK',FALSE),
-      ('Ibadan Glow','Body Glow Set',18000,'✨','Beauty','Bodija','Oyo','READY TO ORDER',TRUE)
-    ) AS v(store_name,name,price,emoji,category,city,state,availability,is_trending)
-    WHERE NOT EXISTS (SELECT 1 FROM products);
     CREATE TABLE IF NOT EXISTS product_likes(
       user_id UUID REFERENCES users(id) ON DELETE CASCADE, product_id INT REFERENCES products(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY(user_id,product_id)
@@ -112,12 +100,6 @@ async function migrate(){
       type VARCHAR(30) NOT NULL, amount NUMERIC(14,2) NOT NULL, reference VARCHAR(80), note TEXT, created_at TIMESTAMPTZ DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS app_meta(key VARCHAR(80) PRIMARY KEY,value TEXT);
-    DO $$ BEGIN
-      IF NOT EXISTS(SELECT 1 FROM app_meta WHERE key='removed_demo_wallet_seed_v09') THEN
-        UPDATE wallets SET balance=0;
-        INSERT INTO app_meta(key,value) VALUES('removed_demo_wallet_seed_v09','true');
-      END IF;
-    END $$;
     CREATE TABLE IF NOT EXISTS payment_deposits(
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       amount NUMERIC(14,2) NOT NULL CHECK(amount>0), amount_kobo BIGINT NOT NULL, reference VARCHAR(80) UNIQUE NOT NULL,

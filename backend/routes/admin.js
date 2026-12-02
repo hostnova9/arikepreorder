@@ -26,12 +26,7 @@ router.patch('/banners/:id',admin,async(req,res)=>{try{const{title,subtitle,tag,
 router.delete('/banners/:id',admin,async(req,res)=>{await pool.query('DELETE FROM marketplace_banners WHERE id=$1',[req.params.id]);res.json({success:true,message:'Banner deleted.'})});
 
 
-function brandedEmail({subject,body,actionLabel,actionUrl}){
-  const esc=v=>String(v||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-  const paragraphs=esc(body).split(/\n+/).filter(Boolean).map(x=>`<p style="margin:0 0 14px;line-height:1.65;color:#3d3340">${x}</p>`).join('');
-  const button=actionLabel&&actionUrl?`<p style="margin:24px 0"><a href="${esc(actionUrl)}" style="display:inline-block;background:#4c163d;color:white;text-decoration:none;padding:12px 18px;border-radius:12px;font-weight:700">${esc(actionLabel)}</a></p>`:'';
-  return `<!doctype html><html><body style="margin:0;background:#f4f1f3;font-family:Arial,sans-serif"><div style="max-width:620px;margin:0 auto;padding:30px 16px"><div style="background:#4c163d;border-radius:18px 18px 0 0;padding:22px 26px;color:white"><div style="font-size:25px;font-weight:800;letter-spacing:-.5px">Arike<span style="color:#ff8b78">Preorder</span></div><div style="font-size:12px;opacity:.78;margin-top:5px">OFFICIAL ARIKEPREORDER MESSAGE</div></div><div style="background:white;padding:28px 26px;border-radius:0 0 18px 18px"><h2 style="margin:0 0 18px;color:#281e29">${esc(subject)}</h2>${paragraphs}${button}<div style="border-top:1px solid #eee;margin-top:26px;padding-top:18px;font-size:12px;line-height:1.6;color:#817782">This message was sent by ArikePreorder. Never share your password, OTP or transaction PIN with anyone, including support staff.</div></div></div></body></html>`;
-}
+const brandedEmail=require('./emailTemplate');
 async function sendEmail(to,subject,html){
   const key=String(process.env.RESEND_API_KEY||'').trim(),from=String(process.env.ARIKE_FROM_EMAIL||'').trim();
   if(!key||!from)return {ok:false,error:'Email provider is not configured.'};
@@ -49,5 +44,6 @@ router.patch('/users/:id/status',admin,async(req,res)=>{try{const status=String(
 
 router.get('/enquiries',admin,async(req,res)=>{try{const r=await pool.query(`SELECT c.id,c.status,c.created_at,c.last_message_at,p.name product_name,p.emoji,b.business_name,u.username buyer_username FROM arike_conversations c JOIN products p ON p.id=c.product_id LEFT JOIN businesses b ON b.id=c.business_id JOIN users u ON u.id=c.buyer_id ORDER BY c.last_message_at DESC LIMIT 300`);res.json({success:true,enquiries:r.rows})}catch(e){res.status(500).json({success:false,message:'Unable to load Ask Arike enquiries.'})}});
 router.get('/enquiries/:id',admin,async(req,res)=>{const c=(await pool.query(`SELECT c.*,p.name product_name,p.emoji,b.business_name,u.username buyer_username FROM arike_conversations c JOIN products p ON p.id=c.product_id LEFT JOIN businesses b ON b.id=c.business_id JOIN users u ON u.id=c.buyer_id WHERE c.id=$1`,[req.params.id])).rows[0];if(!c)return res.status(404).json({success:false,message:'Enquiry not found.'});const m=await pool.query(`SELECT id,sender_type,body,created_at FROM arike_messages WHERE conversation_id=$1 ORDER BY created_at`,[c.id]);res.json({success:true,enquiry:c,messages:m.rows})});
+router.get('/deposits',admin,async(req,res)=>{try{const r=await pool.query(`SELECT d.reference,d.amount,d.status,d.created_at,u.email,w.balance,CASE WHEN t.id IS NULL THEN false ELSE true END AS ledger_present FROM payment_deposits d JOIN users u ON u.id=d.user_id LEFT JOIN wallets w ON w.user_id=d.user_id LEFT JOIN wallet_transactions t ON t.reference=d.reference AND t.user_id=d.user_id AND t.type='deposit' ORDER BY d.created_at DESC LIMIT 100`);res.json({success:true,deposits:r.rows})}catch(e){res.status(500).json({success:false,message:'Unable to load deposits.'})}});
 module.exports=router;
 
