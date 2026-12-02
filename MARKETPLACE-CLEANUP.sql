@@ -1,0 +1,2 @@
+-- Archive known demo listings only; retain historical orders and references.
+UPDATE products p SET listing_status='archived',is_trending=false WHERE p.business_id IS NULL AND (p.store_name,p.name) IN (('Ari Atelier','Satin Occasion Dress'),('Kicks District','Cloud Runner'),('Sugar Room','Celebration Cake Box'),('Naya Beauty','Silk Straight Unit'),('Maison Mini','Structured Mini Bag'),('Tech Corner','Wireless Buds Pro'),('Abuja Home','Cloud Throw Set'),('Ibadan Glow','Body Glow Set'));
